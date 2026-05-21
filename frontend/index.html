@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cover Letter Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #f5f3ef;
+            --surface: #fdfcfa;
+            --border: #ddd9d0;
+            --border-strong: #b8b3a8;
+            --text: #1a1916;
+            --text-muted: #6b6760;
+            --accent: #1a1916;
+            --mono: 'DM Mono', monospace;
+            --serif: 'DM Serif Display', serif;
+        }
+
+        body {
+            font-family: var(--mono);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 2.5rem 3rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: baseline;
+            gap: 1rem;
+        }
+
+        header h1 {
+            font-family: var(--serif);
+            font-size: 1.75rem;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+        }
+
+        header span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        main {
+            flex: 1;
+            max-width: 720px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2.5rem 3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        label {
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        textarea,
+        select {
+            font-family: var(--mono);
+            font-size: 0.825rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            outline: none;
+            transition: border-color 0.15s;
+            width: 100%;
+        }
+
+        textarea:focus,
+        select:focus {
+            border-color: var(--border-strong);
+        }
+
+        textarea {
+            resize: vertical;
+            line-height: 1.6;
+            min-height: 280px;
+        }
+
+        .controls-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        button#generate {
+            font-family: var(--mono);
+            font-size: 0.8rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: var(--accent);
+            color: var(--bg);
+            border: none;
+            padding: 0.9rem 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: opacity 0.15s;
+            width: 100%;
+        }
+
+        button#generate:hover {
+            opacity: 0.85;
+        }
+
+        button#generate:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        #status {
+            font-size: 0.75rem;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            min-height: 1rem;
+            text-align: center;
+        }
+
+        #status.error {
+            color: #c0392b;
+        }
+
+        #status.success {
+            color: #27ae60;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <h1>Cover Letter</h1>
+            <span>Generator</span>
+        </div>
+    </header>
+
+    <main>
+        <div class="field">
+            <label for="job_description">Job description</label>
+            <textarea id="job_description" placeholder="Paste the full job posting here..."></textarea>
+        </div>
+
+        <div class="controls-row">
+            <div class="field">
+                <label for="language">Language</label>
+                <select id="language">
+                    <option value="english">English</option>
+                    <option value="german">German</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="model">Model</label>
+                <select id="model">
+                    <option value="openai">OpenAI</option>
+                    <option value="gemini">Gemini</option>
+                </select>
+            </div>
+        </div>
+
+        <button id="generate">Generate</button>
+        <div id="status"></div>
+    </main>
+
+    <script>
+        const generateBtn = document.getElementById('generate');
+        const status = document.getElementById('status');
+
+        generateBtn.addEventListener('click', async () => {
+            const jobDescription = document.getElementById('job_description').value.trim();
+            const language = document.getElementById('language').value;
+            const model = document.getElementById('model').value;
+
+            if (!jobDescription) {
+                status.textContent = 'Please paste a job description.';
+                status.className = 'error';
+                return;
+            }
+
+            generateBtn.disabled = true;
+            status.textContent = 'Generating...';
+            status.className = '';
+
+            try {
+                const res = await fetch('http://localhost:5000/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ job_description: jobDescription, language, model })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error(err.error || `Server error ${res.status}`);
+                }
+
+                status.textContent = 'Done — cover letter saved to backend/outputs/';
+                status.className = 'success';
+
+            } catch (err) {
+                status.textContent = err.message;
+                status.className = 'error';
+            } finally {
+                generateBtn.disabled = false;
+            }
+        });
+    </script>
+
+</body>
+
+</html>

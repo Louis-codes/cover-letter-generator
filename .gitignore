@@ -1,0 +1,30 @@
+# Environment — never commit API keys
+.env
+
+# Your personal CV (copy cv.txt.example → cv.txt and fill it in)
+backend/cv.txt
+
+# Generated outputs
+backend/outputs/*.tex
+backend/outputs/*.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# macOS
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+*.code-workspace
